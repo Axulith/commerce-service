@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String    @unique
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Brand {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  products  Product[]
+
+  @@map("brands")
+}
+
+model Product {
+  id                   String          @id @default(uuid()) @db.Uuid
+  title                String
+  slug                 String          @unique
+  description          String
+  sku                  String          @unique
+  price                Decimal         @db.Decimal(10, 2)
+  discountPercentage   Float           @default(0) @map("discount_percentage")
+  rating               Float           @default(0)
+  stock                Int             @default(0)
+  weight               Float           @default(0)
+  width                Float           @default(0)
+  height               Float           @default(0)
+  depth                Float           @default(0)
+  warrantyInformation  String?         @map("warranty_information")
+  shippingInformation  String?         @map("shipping_information")
+  returnPolicy         String?         @map("return_policy")
+  minimumOrderQuantity Int             @default(1) @map("minimum_order_quantity")
+  availabilityStatus   String          @default("In Stock") @map("availability_status")
+  barcode              String?
+  thumbnail            String
+  categoryId           String          @map("category_id") @db.Uuid
+  brandId              String?         @map("brand_id") @db.Uuid
+  createdAt            DateTime        @default(now()) @map("created_at")
+  updatedAt            DateTime        @updatedAt @map("updated_at")
+
+  category Category        @relation(fields: [categoryId], references: [id])
+  brand    Brand?           @relation(fields: [brandId], references: [id])
+  images   ProductImage[]
+  reviews  ProductReview[]
+  tags     ProductTag[]     @relation("ProductTags")
+
+  @@index([categoryId], map: "idx_products_category")
+  @@index([brandId], map: "idx_products_brand")
+  @@index([price], map: "idx_products_price")
+  @@index([rating], map: "idx_products_rating")
+  @@map("products")
+}
+
+model ProductImage {
+  id           String   @id @default(uuid()) @db.Uuid
+  url          String
+  displayOrder Int      @default(0) @map("display_order")
+  productId    String   @map("product_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId], map: "idx_product_images_product")
+  @@map("product_images")
+}
+
+model ProductReview {
+  id            String   @id @default(uuid()) @db.Uuid
+  rating        Int
+  comment       String
+  reviewerName  String   @map("reviewer_name")
+  reviewerEmail String   @map("reviewer_email")
+  date          DateTime
+  productId     String   @map("product_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId], map: "idx_product_reviews_product")
+  @@map("product_reviews")
+}
+
+model ProductTag {
+  id       String    @id @default(uuid()) @db.Uuid
+  name     String    @unique
+  products Product[] @relation("ProductTags")
+
+  @@map("product_tags")
+}
